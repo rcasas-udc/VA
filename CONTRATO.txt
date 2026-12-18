@@ -1,0 +1,256 @@
+=====================================================================
+ CONTRATO DE TRABAJO - PRÁCTICA 2 DE VISIÓN ARTIFICIAL (curso 26/27)
+ Segmentación de disco óptico y copa. Cálculo del CDR.
+=====================================================================
+
+Este archivo fija lo que los dos tenemos que respetar para poder trabajar
+por separado sin bloquearnos. Si algo de aquí cambia, se cambia en este
+archivo y se avisa al otro. Lo que no esté aquí, lo decide cada uno en su
+parte.
+
+Integrantes:
+  Persona A: ____________________  (localización y evaluación)
+  Persona B: ____________________  (segmentación y CDR)
+
+Fecha límite de entrega: ____________
+Fecha prevista de defensa: ____________
+
+
+---------------------------------------------------------------------
+1. REPARTO
+---------------------------------------------------------------------
+
+Persona A
+  - Carga de datos (imágenes, ground truth y JSON de etiquetas).
+  - Separación del conjunto de test (ver apartado 6).
+  - Objetivo 1: localización del disco y recorte de la ROI.
+    Método base + al menos una variante razonada.
+  - Objetivo 4: TODA la evaluación (4a, 4b y 4c) y las tablas.
+  - Programa principal (main.py) y visualizaciones.
+
+Persona B
+  - Objetivo 2: segmentación de disco y copa dentro de la ROI.
+    Método base + al menos una variante razonada.
+  - Objetivo 3: CDR. A ha dejado hecha una versión base en cdr.py,
+    porque la evaluación necesita el CDR del GT; B la revisa y la mejora
+    si lo ve necesario, sin cambiar la firma.
+
+Juntos
+  - Este contrato y la exploración inicial de los datos.
+  - Integración en los puntos de control.
+  - Revisión cruzada de código y memoria antes de la defensa.
+
+
+---------------------------------------------------------------------
+2. REPOSITORIO Y ARCHIVOS
+---------------------------------------------------------------------
+
+Repositorio compartido: ________________________________
+
+Cada uno SOLO modifica sus archivos. Los comunes solo se tocan en los
+puntos de control y avisando.
+
+  datos.py              A    carga de datos, máscaras del GT, test
+  localizacion.py       A    objetivo 1
+  evaluacion.py         A    objetivo 4 (métricas y tablas)
+  visualizar.py         A    figuras para analizar errores y la memoria
+  main.py               A    ejecuta cada paso (ver LEEME.txt)
+  explorar_dataset.py   A    muestra la estructura del dataset
+  probar_evaluacion.py  A    comprueba las métricas con el GT alterado
+  segmentacion.py       B    objetivo 2 (plantilla con la interfaz)
+  cdr.py                B    objetivo 3 (versión base ya hecha)
+  CONTRATO.txt          JUNTOS  este archivo
+  LEEME.txt             JUNTOS  cómo instalar y ejecutar
+  requirements.txt      JUNTOS  librerías necesarias
+  test_ids.json         A    se crea una vez y NO se vuelve a tocar
+  resultados/           se genera al ejecutar (NO se sube)
+
+NO se suben al repositorio: las imágenes del dataset (el enunciado
+prohíbe entregarlas), resultados/, entornos virtuales, __pycache__.
+La ruta del dataset se configura al principio de datos.py
+(RUTA_DATASET); cada uno pone la suya.
+
+
+---------------------------------------------------------------------
+3. CONVENCIONES (MUY IMPORTANTE)
+---------------------------------------------------------------------
+
+Coordenadas
+  - Siempre (fila, columna), indexadas desde 0, como en NumPy.
+  - NUNCA (x, y). Si alguna librería devuelve (x, y), se convierte al
+    momento.
+
+Imágenes y máscaras
+  - Imagen: array NumPy (alto, ancho, 3), RGB, float en [0, 1].
+  - Máscaras: arrays booleanos (True = pertenece). El DISCO incluye la
+    COPA.
+  - Las imágenes no se cargan todas a la vez (ocupan varios GB): se leen
+    una a una con leer_imagen() y leer_gt().
+
+Ground truth
+  - mascaras_gt() detecta sola qué valor es fondo, disco y copa. Tras
+    ejecutar explorar_dataset.py, anotar aquí los valores reales y, si se
+    quiere, fijarlos en datos.py (GT_FONDO, GT_DISCO, GT_COPA):
+        fondo: _____   disco (anillo sin copa): _____   copa: _____
+
+ROI
+  - Cuadrada, de lado FRAC_ROI × ancho de la imagen (localizacion.py).
+    Se usa una fracción y no píxeles porque el tamaño de las imágenes
+    puede cambiar entre conjuntos.
+  - Valor acordado: FRAC_ROI = _____ (obtenerlo con
+    "python main.py parametros", que mide los discos del GT de
+    desarrollo y añade margen).
+  - Si se sale de la imagen, se DESPLAZA hacia dentro (no se recorta), así
+    todas las ROI tienen el mismo tamaño.
+  - Se representa con su caja: (fila_ini, col_ini, fila_fin, col_fin),
+    fin exclusivo.
+
+CDR
+  - CDR vertical = altura de la copa / altura del disco, medidas como
+    número de filas que ocupa cada máscara. NaN si no hay disco.
+
+
+---------------------------------------------------------------------
+4. FUNCIONES (LA INTERFAZ ENTRE LAS DOS PARTES)
+---------------------------------------------------------------------
+
+Nombres, entradas y salidas fijos. Por dentro cada uno lo hace como
+quiera. Las variantes se distinguen con el parámetro "metodo".
+
+--- datos.py (A) - HECHO ---
+
+cargar_dataset() -> lista de dict
+    Cada elemento: {"id", "ruta_imagen", "ruta_gt", "glaucoma" (0/1)}
+leer_imagen(entrada) -> array (alto, ancho, 3) float [0, 1]
+leer_gt(entrada) -> array (alto, ancho), tal cual viene
+mascaras_gt(gt) -> (disco, copa), del tamaño de la imagen
+centro_gt(gt) -> (fila, col) del centroide del disco del GT
+    Es la "ROI perfecta" que B usa mientras la localización no está lista.
+dividir(entradas) -> (desarrollo, test)
+
+--- localizacion.py (A) - HECHO (métodos "base" y "vasos") ---
+
+localizar(imagen, metodo="base") -> (fila, col)
+recortar_roi(imagen, centro, tam=None) -> (roi, caja)
+
+--- segmentacion.py (B) - PENDIENTE ---
+
+segmentar(roi, metodo="base") -> (disco, copa)
+    Dos máscaras booleanas DEL TAMAÑO DE LA ROI. Hoy lanza
+    NotImplementedError.
+a_imagen_completa(mascara_roi, caja, forma_imagen) -> mascara   HECHO
+
+--- cdr.py (B) - VERSIÓN BASE HECHA ---
+
+calcular_cdr(disco, copa) -> float
+
+--- evaluacion.py (A) - HECHO ---
+
+error_localizacion(centro_pred, gt) -> dict
+    distancia_px, distancia_radios, centro_en_disco, disco_en_roi
+metricas_segmentacion(pred, real) -> dict
+    dice, iou, precision, sensibilidad
+error_cdr(cdr_pred, cdr_real) -> dict
+auc(puntuaciones, etiquetas) -> float
+evaluar_localizacion(archivo_csv, entradas) -> (tabla, filas)
+evaluar_segmentacion(carpeta, entradas) -> (tabla, filas, extra)
+    Las tablas separan todas / normal / glaucoma.
+
+
+---------------------------------------------------------------------
+5. ARCHIVOS DE RESULTADOS
+---------------------------------------------------------------------
+
+Los genera main.py. Así cada uno puede usar los del otro SIN ejecutar su
+código.
+
+resultados/localizacion_<metodo>.csv
+    id, fila, col
+
+resultados/segmentacion_<seg>_<roi>/
+    <seg> = método de segmentación (o "gt" = máscaras del GT)
+    <roi> = "gt" (ROI perfecta) o el método de localización usado
+    <id>_disco.png y <id>_copa.png  (tamaño de la imagen, 0 y 255)
+    cdr.csv:  id, cdr
+
+resultados/tabla_*.csv y detalle_*.csv: tablas resumen y por imagen.
+
+Nombres de método: sin espacios ni tildes (base, vasos, ...).
+
+
+---------------------------------------------------------------------
+6. CONJUNTO DE TEST
+---------------------------------------------------------------------
+
+  - Lo crea A el primer día con "python main.py crear-test" y lo sube.
+  - 20 % de las imágenes, con la MISMA proporción de normales y glaucoma.
+  - Semilla fija (2627), guardada dentro de test_ids.json.
+  - crear-test se niega a sobrescribir un test_ids.json existente.
+  - Prohibido usarlo para ajustar parámetros o elegir métodos. Todo se
+    ejecuta por defecto sobre "desarrollo"; el test solo se usa en el
+    control 2, con --conjunto test.
+  - El conjunto privado de 24 imágenes se evalúa igual cuando esté
+    disponible, sin tocar nada más.
+
+
+---------------------------------------------------------------------
+7. CÓMO TRABAJAMOS SIN DEPENDER DEL OTRO
+---------------------------------------------------------------------
+
+  - B desarrolla la segmentación con la ROI del GT (--roi gt). Cuando A
+    tenga la localización, se cambia por --roi base o --roi vasos.
+    Comparar las dos mide el error que aporta la localización.
+  - A prueba las métricas con el GT alterado (probar_evaluacion.py) y la
+    cadena completa con --seg gt (debe dar Dice = 1 y error de CDR 0).
+  - Las dudas que no bloquean se apuntan en el apartado 10 y se
+    resuelven en el siguiente punto de control.
+
+
+---------------------------------------------------------------------
+8. PUNTOS DE CONTROL
+---------------------------------------------------------------------
+
+Arranque (juntos)
+  [ ] Ejecutar explorar_dataset.py y configurar datos.py
+  [ ] Rellenar los huecos de este contrato
+  [ ] Crear el repositorio y test_ids.json
+  [ ] Fijar FRAC_ROI con "python main.py parametros"
+
+Control 1: cadena completa con métodos base
+  [ ] A: localizar("base") evaluado en desarrollo
+  [ ] B: segmentar("base") funciona con --roi gt
+  [ ] Cadena completa: segmentar --seg base --roi base y evaluar-seg
+
+Control 2: evaluación final
+  [ ] Cada uno tiene su variante, justificada por errores observados
+  [ ] Todas las alternativas evaluadas sobre el test
+  [ ] Conjunto privado evaluado (cuando esté disponible)
+
+Antes de la defensa (juntos)
+  [ ] Cada uno explica su código al otro y lo ejecuta con alguna imagen
+  [ ] Revisión cruzada de la memoria
+  [ ] Fuentes de código o ideas externas declaradas en la memoria
+
+
+---------------------------------------------------------------------
+9. MEMORIA
+---------------------------------------------------------------------
+
+  A: planteamiento general, objetivo 1 (alternativas, motivos,
+     resultados), metodología de evaluación.
+  B: objetivos 2 y 3 (alternativas, motivos, resultados).
+  Juntos: problemas identificados, posibles mejoras y conclusiones.
+
+Cada sección incluye: métodos considerados (también los descartados),
+por qué se eligieron o descartaron, evaluación cuantitativa y cualitativa,
+y problemas encontrados.
+
+
+---------------------------------------------------------------------
+10. DUDAS PENDIENTES
+---------------------------------------------------------------------
+
+(Apuntar aquí lo que haya que decidir en el siguiente punto de control.)
+
+-
+-

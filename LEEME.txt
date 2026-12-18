@@ -1,0 +1,62 @@
+PRÁCTICA 2 VA - CÓMO EMPEZAR
+============================
+
+1. Instalar las librerías (con el entorno virtual activado):
+
+     pip install -r requirements.txt
+
+2. Ver cómo está organizado el dataset:
+
+     python explorar_dataset.py <carpeta_del_dataset>
+
+   Con lo que muestre, rellenar la configuración al principio de datos.py:
+   RUTA_DATASET, ARCHIVO_INDICE, CARPETA_IMAGENES y CARPETA_GT. Si el JSON
+   tiene un formato que _leer_indice() no reconoce, adaptar esa función.
+
+3. Crear el conjunto de test (UNA SOLA VEZ, lo hace A y lo sube al repo):
+
+     python main.py crear-test
+
+4. Medir el tamaño de los discos para fijar FRAC_ROI (y RADIO_DISCO) en
+   localizacion.py:
+
+     python main.py parametros
+
+
+PERSONA A: LOCALIZACIÓN Y EVALUACIÓN
+------------------------------------
+
+     python main.py localizar --metodo base
+     python main.py evaluar-loc --metodo base
+     python main.py ver-loc --metodo base --peores 5     peores casos en resultados/
+     python main.py mapas --id <id>                      mapas intermedios de una imagen
+     python main.py localizar --metodo vasos             variante
+     python main.py evaluar-loc --metodo vasos
+     python probar_evaluacion.py                         comprueba las métricas
+     python main.py segmentar --seg gt --roi base        cadena con segmentación perfecta
+     python main.py evaluar-seg --seg gt --roi base      (Dice 1 si la ROI contiene el disco)
+
+
+PERSONA B: SEGMENTACIÓN Y CDR
+-----------------------------
+
+Implementar segmentar() en segmentacion.py. Después:
+
+     python main.py segmentar --seg base --roi gt        con la ROI perfecta
+     python main.py evaluar-seg --seg base --roi gt
+
+Cuando A tenga la localización, cambiar --roi gt por --roi base o --roi vasos.
+
+Para probar ideas sobre una sola imagen, en el modo interactivo:
+
+     python -i -c "import datos, localizacion as loc"
+     >>> e = datos.cargar_dataset()[0]
+     >>> img, gt = datos.leer_imagen(e), datos.leer_gt(e)
+     >>> roi, caja = loc.recortar_roi(img, datos.centro_gt(gt))
+
+
+EVALUACIÓN FINAL (control 2)
+----------------------------
+
+Repetir los comandos con --conjunto test. NUNCA usar el test para ajustar
+parámetros ni elegir métodos.
