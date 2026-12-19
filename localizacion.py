@@ -53,13 +53,29 @@ def mapa_vasos(img, fov):
     return _normalizar(ndi.gaussian_filter(vasos, sigma), fov)
 
 
+def mapa_contraste(img, fov, k=4):
+    """Brillo relativo al fondo local: brillo a escala del disco dividido entre el brillo a
+    una escala k veces mayor. Una zona amplia iluminada de más se divide por sí misma y
+    queda cerca de 1; el disco, pequeño y mucho más claro que su entorno, destaca."""
+    gris = img.mean(axis=2)
+    gris = np.where(fov, gris, gris[fov].mean())
+    sigma = RADIO_DISCO * img.shape[1] / 2
+    cociente = ndi.gaussian_filter(gris, sigma) / (ndi.gaussian_filter(gris, sigma * k) + 1e-3)
+    return _normalizar(cociente, fov)
+
+
 def localizar(imagen, metodo='base'):
     """Centro aproximado (fila, col) del disco óptico, en coordenadas de la imagen original.
 
     metodo:
       'base'  : máximo del brillo suavizado (el disco es la zona brillante más grande).
       'vasos' : brillo combinado con densidad de vasos (los vasos convergen en el disco),
-                para no confundirse con reflejos, lesiones o iluminación desigual.
+                para no confundirse con reflejos o lesiones brillantes.
+      'contraste': brillo dividido entre el fondo local, para no confundirse con zonas
+                amplias iluminadas de más (los fallos observados del método base).
+      'contraste_vasos': contraste combinado con densidad de vasos. El contraste evita los
+                fallos por iluminación y los vasos reducen el desvío sistemático del
+                centro hacia el lado pálido del disco.
     """
     img, escala = _reducir(imagen)
     brillo, fov = mapa_brillo(img)
@@ -68,6 +84,10 @@ def localizar(imagen, metodo='base'):
         puntuacion = brillo
     elif metodo == 'vasos':
         puntuacion = brillo * mapa_vasos(img, fov)
+    elif metodo == 'contraste':
+        puntuacion = mapa_contraste(img, fov)
+    elif metodo == 'contraste_vasos':
+        puntuacion = mapa_contraste(img, fov) * mapa_vasos(img, fov)
     else:
         raise ValueError(f'Método de localización desconocido: {metodo}')
 

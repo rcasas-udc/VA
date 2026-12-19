@@ -88,8 +88,9 @@ def cmd_mapas(a, entradas):
     img, _ = loc._reducir(datos.leer_imagen(e))
     brillo, fov = loc.mapa_brillo(img)
     vasos = loc.mapa_vasos(img, fov)
-    vis.ver_mapas(img, [fov, brillo, vasos, brillo * vasos],
-                  ['FOV', 'Brillo (base)', 'Densidad de vasos', 'Brillo × vasos'],
+    vis.ver_mapas(img, [brillo, vasos, brillo * vasos, loc.mapa_contraste(img, fov)],
+                  ['Brillo (base)', 'Densidad de vasos', 'Brillo × vasos (vasos)',
+                   'Brillo / fondo (contraste)'],
                   os.path.join(RESULTADOS, f'mapas_{a.id}.png'))
 
 

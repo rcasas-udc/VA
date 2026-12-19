@@ -9,17 +9,17 @@ from scipy import ndimage as ndi
 from skimage import io, img_as_float
 
 # --- Configuración: ajustar tras ejecutar explorar_dataset.py ---------------
-RUTA_DATASET = 'dataset'          # carpeta raíz del dataset (cada uno la suya)
+RUTA_DATASET = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dataset')  # carpeta 'dataset' junto al código
 ARCHIVO_INDICE = 'index.json'     # JSON de índice, relativo a RUTA_DATASET
-CARPETA_IMAGENES = 'images'       # relativa a RUTA_DATASET
-CARPETA_GT = 'gt'                 # relativa a RUTA_DATASET
+CARPETA_IMAGENES = 'Images'       # relativa a RUTA_DATASET
+CARPETA_GT = 'Masks'              # relativa a RUTA_DATASET
 
-# Valores del GT. None = detección automática (recomendado al principio).
-GT_FONDO = None
-GT_DISCO = None                   # anillo del disco (sin la copa)
-GT_COPA = None
+# Valores del GT (dataset de la práctica: 0 fondo, 1 anillo, 2 copa). None = automático.
+GT_FONDO = 0
+GT_DISCO = 1                      # anillo del disco (sin la copa)
+GT_COPA = 2
 
-ARCHIVO_TEST = 'test_ids.json'
+ARCHIVO_TEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test_ids.json')
 # ----------------------------------------------------------------------------
 
 EXTENSIONES = ('.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff')
@@ -51,6 +51,11 @@ def _leer_indice():
         return os.path.splitext(os.path.basename(str(valor)))[0]
 
     if isinstance(datos, dict):
+        # Formato del dataset de la práctica: metadatos + {id: {"id", "label", ...}}
+        registros = {k: v for k, v in datos.items() if isinstance(v, dict)}
+        if registros and all(any(c in v for c in claves_etq) for v in registros.values()):
+            return [(id_de(v.get('id', k)), int(next(v[c] for c in claves_etq if c in v)))
+                    for k, v in registros.items()]
         listas = [v for v in datos.values() if isinstance(v, list)]
         if len(datos) and all(isinstance(v, (int, float, bool)) for v in datos.values()):
             return [(id_de(k), int(v)) for k, v in datos.items()]
