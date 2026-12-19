@@ -6,7 +6,7 @@ from skimage import morphology, transform
 
 ANCHO_TRABAJO = 512     # la localización se hace sobre la imagen reducida a este ancho
 RADIO_DISCO = 0.06      # radio aproximado del disco, como fracción del ancho (ajustar con el GT)
-FRAC_ROI = 0.25         # lado de la ROI como fracción del ancho (ajustar con estimar_frac_roi)
+FRAC_ROI = 0.27         # lado de la ROI como fracción del ancho (ajustar con estimar_frac_roi)
 
 
 def _reducir(imagen):
