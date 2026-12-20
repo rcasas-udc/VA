@@ -1,0 +1,7 @@
+**/dataset/
+
+**/resultados/
+
+**/.venv/
+**/venv/
+**/__pycache__/**
